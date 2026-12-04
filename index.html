@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BCC AI Concierge — Behavioral Core</title>
+<style>
+:root{
+  --card:#FFFFFF; --page:#F4F5FA; --text:#2D2E32; --brand:#00AB75;
+  --brand-ink:#007A54; --brand-weak:#E3F6EF; --muted:#6B6E78; --line:#E4E6EE;
+  --chip:#EEF0F6; --base-bar:#A7ABB8; --warn:#B7791F; --warn-weak:#FDF3E1;
+  --phone:#141518; --shadow:0 1px 2px rgba(20,21,24,.05),0 10px 30px rgba(20,21,24,.07);
+  --r:16px; --font:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif;
+}
+[data-theme=dark]{
+  --card:#141518; --page:#47484C; --text:#FFFFFF; --brand-ink:#2BD49A;
+  --brand-weak:rgba(0,171,117,.18); --muted:#B4B6BE; --line:#2C2E34; --chip:#23252B;
+  --base-bar:#6E7280; --warn:#F2B861; --warn-weak:rgba(242,184,97,.14);
+  --phone:#0B0C0E; --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--font);background:var(--page);color:var(--text);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;transition:background .25s,color .25s}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- header ---------- */
+.top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:12px 24px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;margin-right:8px}
+.logo-mark{width:34px;height:34px;border-radius:10px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;letter-spacing:-.02em}
+.logo b{display:block;font-size:15px;letter-spacing:-.01em}
+.logo small{font-size:11px;color:var(--muted)}
+.seg{display:inline-flex;background:var(--chip);border-radius:12px;padding:3px}
+.seg button{padding:7px 14px;border-radius:9px;font-weight:600;font-size:13px;color:var(--muted);transition:.2s}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.personas{display:flex;gap:6px;flex-wrap:wrap}
+.pchip{padding:7px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;font-weight:500;color:var(--muted);transition:.2s}
+.pchip:hover{border-color:var(--brand)}
+.pchip[aria-pressed=true]{background:var(--brand-weak);border-color:var(--brand);color:var(--brand-ink);font-weight:600}
+.top .grow{flex:1}
+@media (max-width:1560px){.logo small{display:none}.pchip{padding:7px 10px}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 16px;border-radius:12px;font-weight:600;font-size:13px;transition:.15s;white-space:nowrap}
+.btn-primary{background:var(--brand);color:#fff}
+.btn-primary:hover{filter:brightness(1.06)}
+.btn-ghost{border:1px solid var(--line);background:var(--card)}
+.btn-ghost:hover{border-color:var(--brand)}
+.icon-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center}
+.icon-btn:hover{border-color:var(--brand)}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- layout ---------- */
+.grid{display:grid;grid-template-columns:400px minmax(0,1fr) minmax(0,1.05fr);gap:20px;padding:20px 24px 32px;align-items:start}
+@media (max-width:1280px){.grid{grid-template-columns:400px minmax(0,1fr)}.col-matrix{grid-column:1/-1}}
+@media (max-width:860px){.grid{grid-template-columns:1fr}.top{padding:12px 16px}.grid{padding:16px}}
+.panel{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:20px}
+.panel+.panel{margin-top:20px}
+.ph{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+.ph h2{font-size:16px;letter-spacing:-.01em}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:600;background:var(--chip);color:var(--muted);white-space:nowrap}
+.badge.ok{background:var(--brand-weak);color:var(--brand-ink)}
+.badge.warn{background:var(--warn-weak);color:var(--warn)}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* ---------- phone ---------- */
+.col-phone{position:sticky;top:84px}
+@media (max-width:860px){.col-phone{position:static}}
+.phone{width:min(360px,100%);margin:0 auto;background:var(--phone);border-radius:52px;padding:12px;box-shadow:0 30px 60px rgba(20,21,24,.25),inset 0 0 0 2px #2a2b30}
+.screen{position:relative;height:740px;border-radius:42px;overflow:hidden;background:var(--page);display:flex;flex-direction:column}
+.island{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:112px;height:32px;border-radius:20px;background:#000;z-index:10;transition:width .45s cubic-bezier(.2,.9,.3,1.2),height .45s cubic-bezier(.2,.9,.3,1.2);display:flex;align-items:center;gap:10px;padding:0 14px;overflow:hidden;color:#fff;font-size:12px;font-weight:600;white-space:nowrap}
+.island .il{opacity:0;transition:opacity .2s}
+.island.open{width:300px;height:52px}
+.island.open .il{opacity:1;transition-delay:.2s}
+.island .pulse{width:22px;height:22px;border-radius:50%;background:var(--brand);flex:none;display:grid;place-items:center;font-size:10px;animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(0,171,117,.6)}100%{box-shadow:0 0 0 10px rgba(0,171,117,0)}}
+.sbar{height:52px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 28px 6px;font-size:13px;font-weight:600;flex:none}
+.app{flex:1;overflow-y:auto;padding:4px 16px 90px;scrollbar-width:none}
+.app::-webkit-scrollbar{display:none}
+.ahead{display:flex;align-items:center;gap:10px;padding:6px 0 12px}
+.ava{width:36px;height:36px;border-radius:50%;background:var(--brand-weak);color:var(--brand-ink);display:grid;place-items:center;font-weight:700;font-size:13px}
+.ahead .who{flex:1;line-height:1.2}
+.ahead .who b{font-size:14px;display:block}
+.ahead .who small{font-size:11px;color:var(--muted)}
+.bal{background:#0E5A43;color:#fff;border-radius:20px;padding:16px 18px;position:relative;overflow:hidden}
+.bal::after{content:"";position:absolute;right:-30px;top:-40px;width:150px;height:150px;border-radius:50%;border:24px solid rgba(255,255,255,.06)}
+.bal small{opacity:.75;font-size:12px}
+.bal .amt{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:2px 0 10px}
+.bal .row{display:flex;justify-content:space-between;font-size:12px;opacity:.85}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.q{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;font-weight:500}
+.q span{width:48px;height:48px;border-radius:16px;background:var(--card);display:grid;place-items:center;box-shadow:var(--shadow);color:var(--brand-ink);transition:.15s}
+.q:hover span{transform:translateY(-2px)}
+.q.primary span{background:var(--brand);color:#fff}
+.sec-t{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 8px;font-weight:700;font-size:14px}
+.feed{background:var(--card);border-radius:18px;padding:4px 14px}
+.tx{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.tx:last-child{border-bottom:0}
+.tx .ic{width:36px;height:36px;border-radius:12px;background:var(--chip);display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--muted);flex:none}
+.tx .tm{flex:1;min-width:0}
+.tx .tm b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx .tm small{font-size:11px;color:var(--muted)}
+.tx .ta{font-weight:600;font-size:13px;white-space:nowrap}
+.tx .ta.plus{color:var(--brand-ink)}
+.tx.new{animation:flash 1.6s ease}
+@keyframes flash{0%{background:var(--brand-weak)}100%{background:transparent}}
+.tabbar{position:absolute;bottom:0;left:0;right:0;height:78px;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:10px 8px 0;font-size:10px;color:var(--muted)}
+.tabbar div{display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabbar .on{color:var(--brand-ink);font-weight:600}
+
+/* concierge card */
+.cc{background:var(--card);border-radius:20px;padding:14px;margin-top:4px;box-shadow:0 0 0 1.5px var(--brand),0 12px 28px rgba(0,171,117,.18);animation:ccIn .55s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes ccIn{from{opacity:0;transform:translateY(-14px) scale(.97)}to{opacity:1;transform:none}}
+.cc-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.cc-h .ai{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--brand-ink);background:var(--brand-weak);padding:3px 8px;border-radius:999px}
+.cc-h .grow{flex:1}
+.cc-h button{width:24px;height:24px;border-radius:8px;color:var(--muted);display:grid;place-items:center}
+.cc-h button:hover{background:var(--chip)}
+.cc p{font-size:13px;font-weight:500;margin-bottom:10px}
+.cc-items{display:flex;flex-direction:column;gap:6px}
+.cc-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:var(--page);font-size:12px;cursor:pointer}
+.cc-item input{accent-color:var(--brand);width:16px;height:16px}
+.cc-item span{flex:1}
+.cc-item b{font-weight:600;white-space:nowrap}
+.cc-act{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.cc-act .btn{width:100%;padding:11px}
+.cc-links{display:flex;justify-content:space-between}
+.cc-links button{font-size:12px;font-weight:600;color:var(--brand-ink);padding:6px 2px}
+.why{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--page);font-size:12px;display:none}
+.why.open{display:block;animation:ccIn .3s}
+.why ul{padding-left:16px;margin:4px 0 6px}
+.why .note{font-size:11px;color:var(--muted)}
+.cc-done{text-align:center;padding:6px 4px 2px}
+.cc-done .ck{width:44px;height:44px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;margin:0 auto 8px}
+.cc-done b{display:block;font-size:14px;margin-bottom:4px}
+.cc-done small{font-size:12px;color:var(--muted)}
+.silent{font-size:12px;color:var(--muted);text-align:center;padding:12px;border:1px dashed var(--line);border-radius:16px;margin-top:4px;animation:ccIn .4s}
+
+/* chat sheet */
+.chat{position:absolute;inset:auto 0 0 0;height:78%;background:var(--card);border-radius:24px 24px 0 0;z-index:8;transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.9,.3,1);display:flex;flex-direction:column;box-shadow:0 -10px 30px rgba(0,0,0,.18)}
+.chat.open{transform:none}
+.chat-h{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.chat-h b{flex:1;font-size:14px}
+.chat-b{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:84%;padding:9px 12px;border-radius:16px;font-size:13px;animation:ccIn .25s}
+.msg.bot{background:var(--page);border-bottom-left-radius:4px}
+.msg.me{background:var(--brand);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 16px 8px}
+.chips button{font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);font-weight:500}
+.chips button:hover{border-color:var(--brand);color:var(--brand-ink)}
+.chat-f{display:flex;gap:8px;padding:10px 16px 22px;border-top:1px solid var(--line)}
+.chat-f input{flex:1;border:1px solid var(--line);background:var(--page);border-radius:12px;padding:10px 12px;font-size:13px}
+.chat-f button{width:40px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center}
+
+/* ---------- X-Ray ---------- */
+.idle{padding:40px 20px;text-align:center;color:var(--muted)}
+.idle .big{width:56px;height:56px;border-radius:18px;background:var(--brand-weak);color:var(--brand-ink);display:grid;place-items:center;margin:0 auto 12px}
+.idle b{display:block;color:var(--text);font-size:15px;margin-bottom:4px}
+.steps{display:flex;flex-direction:column;gap:0;position:relative}
+.step{position:relative;padding:0 0 18px 44px;opacity:.35;transition:opacity .35s}
+.step.run,.step.done{opacity:1}
+.step::before{content:"";position:absolute;left:15px;top:32px;bottom:0;width:2px;background:var(--line)}
+.step:last-child::before{display:none}
+.step.done::before{background:var(--brand)}
+.step .n{position:absolute;left:0;top:0;width:32px;height:32px;border-radius:10px;background:var(--chip);color:var(--muted);display:grid;place-items:center;font-weight:700;font-size:13px;transition:.3s}
+.step.run .n{background:var(--brand-weak);color:var(--brand-ink);animation:pulse 1.2s infinite}
+.step.done .n{background:var(--brand);color:#fff}
+.step.skip .n{background:var(--warn-weak);color:var(--warn)}
+.sh{display:flex;align-items:center;gap:8px;min-height:32px;flex-wrap:wrap}
+.sh b{font-size:14px}
+.sh .grow{flex:1}
+.sh .ms{font-size:11px;color:var(--muted)}
+.sb{margin-top:8px;background:var(--page);border-radius:12px;padding:12px;font-size:12.5px;animation:ccIn .35s}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 16px}
+.kv div small{display:block;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.kv div span{font-weight:600}
+.pattern{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.pattern b{font-size:15px}
+.rules{list-style:none;padding:0;display:flex;flex-direction:column;gap:4px}
+.rules li{display:flex;gap:8px;align-items:flex-start}
+.rules li::before{content:"✓";color:var(--brand-ink);font-weight:800}
+.rules li.no::before{content:"–";color:var(--warn)}
+.agents{display:flex;flex-direction:column;gap:6px}
+.agent{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:10px;padding:8px 10px;animation:ccIn .3s both}
+.agent .ag{width:26px;height:26px;border-radius:8px;background:var(--brand-weak);color:var(--brand-ink);display:grid;place-items:center;font-size:10px;font-weight:800;flex:none}
+.agent .grow{flex:1;min-width:0}
+.agent .grow b{font-size:12.5px;display:block}
+.agent .grow small{font-size:11px;color:var(--muted)}
+.score{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+.score .big{font-size:40px;font-weight:800;letter-spacing:-.03em;color:var(--brand-ink);line-height:1}
+.meter{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 8px}
+.meter i{display:block;height:100%;background:var(--brand);border-radius:99px;width:0;transition:width .8s cubic-bezier(.2,.9,.3,1)}
+.factors{display:flex;flex-direction:column;gap:3px;font-size:12px}
+.factors div{display:flex;justify-content:space-between;gap:10px}
+.econ{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.econ div{background:var(--card);border-radius:10px;padding:10px}
+.econ small{display:block;font-size:10.5px;color:var(--muted);line-height:1.3;margin-bottom:2px}
+.econ b{font-size:15px}
+.guard{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;padding-top:14px;border-top:1px solid var(--line)}
+
+/* ---------- matrix ---------- */
+.search{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--page);margin-bottom:10px}
+.search input{flex:1;border:0;background:none;padding:10px 0;outline:none;font-size:13px}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.filters button{font-size:12px;padding:5px 10px;border-radius:999px;background:var(--chip);color:var(--muted);font-weight:500}
+.filters button[aria-pressed=true]{background:var(--text);color:var(--card)}
+.list{display:flex;flex-direction:column;gap:6px;max-height:430px;overflow-y:auto;padding-right:4px}
+.sc{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);text-align:left;width:100%;transition:.15s}
+.sc:hover{border-color:var(--brand);transform:translateX(2px)}
+.sc.active{border-color:var(--brand);background:var(--brand-weak)}
+.sc .mcc{width:46px;flex:none;font-size:10px;font-weight:700;color:var(--muted);text-align:center;background:var(--chip);border-radius:8px;padding:6px 0;line-height:1.15}
+.sc .grow{flex:1;min-width:0}
+.sc .grow b{display:block;font-size:13px;font-weight:600}
+.sc .grow small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{padding:20px;text-align:center;color:var(--muted);font-size:13px}
+
+/* ---------- metrics ---------- */
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.kpi{background:var(--page);border-radius:12px;padding:12px}
+.kpi small{display:block;font-size:11px;color:var(--muted);line-height:1.3}
+.kpi b{display:block;font-size:20px;letter-spacing:-.02em;margin-top:4px}
+.kpi em{font-style:normal;font-size:11px;color:var(--brand-ink);font-weight:600}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:600px){.charts{grid-template-columns:1fr}.kpis{grid-template-columns:1fr}}
+.chart h3{font-size:13px;margin-bottom:2px}
+.legend{display:flex;gap:12px;font-size:11px;color:var(--muted);margin:4px 0 6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart svg text{fill:var(--muted);font-size:10px;font-family:var(--font)}
+.chart .gl{stroke:var(--line);stroke-width:1}
+.chart .hit{fill:transparent}
+.chart .hit:hover+.mk,.chart g.bar:hover rect.v{opacity:.8}
+details.tbl{margin-top:8px;font-size:12px}
+details.tbl summary{cursor:pointer;color:var(--muted)}
+details.tbl table{width:100%;border-collapse:collapse;margin-top:6px}
+details.tbl td,details.tbl th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right}
+details.tbl td:first-child,details.tbl th:first-child{text-align:left}
+.sess{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.sess b{color:var(--text);font-size:14px;margin-left:4px}
+.foot{font-size:11px;color:var(--muted);margin-top:10px}
+#tip{position:fixed;pointer-events:none;z-index:50;background:var(--text);color:var(--card);font-size:12px;padding:6px 9px;border-radius:8px;opacity:0;transition:opacity .1s;white-space:nowrap}
+
+/* ---------- dialog ---------- */
+dialog{border:0;border-radius:20px;padding:0;width:min(440px,92vw);background:var(--card);color:var(--text);box-shadow:0 30px 80px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(20,21,24,.45);backdrop-filter:blur(2px)}
+.dlg{padding:22px}
+.dlg h2{font-size:18px;margin-bottom:4px}
+.dlg p{font-size:13px;color:var(--muted);margin-bottom:16px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.field label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input,.field select{border:1px solid var(--line);background:var(--page);border-radius:12px;padding:10px 12px;font-size:14px}
+.row2{display:grid;grid-template-columns:1fr 110px;gap:10px}
+.dlg-f{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="logo">
+    <div class="logo-mark">bcc</div>
+    <div><b>AI Concierge</b><small>Behavioral Core · Трек 2 «AI в SuperApp»</small></div>
+  </div>
+  <div class="seg" role="group" aria-label="Режим">
+    <button data-mode="b2c" aria-pressed="true">B2C · Retail</button>
+    <button data-mode="b2b" aria-pressed="false">B2B · Business</button>
+  </div>
+  <div class="personas" id="personas" role="group" aria-label="Персона"></div>
+  <div class="grow"></div>
+  <button class="btn btn-primary" id="simBtn">
+    <svg class="i" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Симулировать транзакцию
+  </button>
+  <button class="icon-btn" id="resetBtn" title="Сбросить сессию" aria-label="Сбросить сессию">
+    <svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+  </button>
+  <button class="icon-btn" id="themeBtn" title="Светлая / тёмная тема" aria-label="Переключить тему">
+    <svg class="i" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  </button>
+</header>
+
+<main class="grid">
+  <!-- Phone -->
+  <section class="col-phone" aria-label="Мокап SuperApp">
+    <div class="phone">
+      <div class="screen">
+        <div class="island" id="island"><span class="pulse">AI</span><span class="il" id="islandText">Консьерж нашёл подсказку</span></div>
+        <div class="sbar"><span>9:41</span><span>5G ▮▮▮</span></div>
+        <div class="app" id="app">
+          <div class="ahead">
+            <div class="ava" id="ava">ЧП</div>
+            <div class="who"><b id="pName">Частый путешественник</b><small id="pSub"></small></div>
+            <svg class="i muted" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
+          </div>
+          <div class="bal">
+            <small id="accName">#TravelCard</small>
+            <div class="amt num" id="balance">0 ₸</div>
+            <div class="row"><span id="accNo">•••• 4417</span><span id="accExtra">Кешбэк 12 480 ₸</span></div>
+          </div>
+          <div class="quick">
+            <button class="q primary" id="qPay"><span><svg class="i" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg></span>Оплатить</button>
+            <button class="q"><span><svg class="i" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span>Перевести</button>
+            <button class="q"><span><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></span>QR</button>
+            <button class="q" id="qChat"><span><svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span>Консьерж</button>
+          </div>
+          <div id="slot"></div>
+          <div class="sec-t"><span>Операции</span><span class="muted" style="font-size:12px;font-weight:500">Все</span></div>
+          <div class="feed" id="feed"></div>
+        </div>
+        <div class="chat" id="chat" aria-label="Чат с консьержем">
+          <div class="chat-h"><span class="ava" style="width:30px;height:30px;font-size:11px;background:var(--brand);color:#fff">AI</span><b>Консьерж</b><button class="icon-btn" id="chatClose" aria-label="Закрыть чат" style="width:30px;height:30px"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+          <div class="chat-b" id="chatBody"></div>
+          <div class="chips" id="chatChips"></div>
+          <form class="chat-f" id="chatForm"><input id="chatInput" placeholder="Спросите о цене, сроках…" autocomplete="off" aria-label="Сообщение"><button aria-label="Отправить"><svg class="i" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4z"/></svg></button></form>
+        </div>
+        <nav class="tabbar">
+          <div class="on"><svg class="i" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Главная</div>
+          <div><svg class="i" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg>Платежи</div>
+          <div><svg class="i" viewBox="0 0 24 24"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg>Витрина</div>
+          <div><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Профиль</div>
+        </nav>
+      </div>
+    </div>
+  </section>
+
+  <!-- X-Ray -->
+  <section class="col-xray">
+    <div class="panel">
+      <div class="ph">
+        <div><div class="eyebrow">Под капотом</div><h2>X-Ray: AI-пайплайн в момент платежа</h2></div>
+        <span class="badge" id="xrayState"><span class="dot"></span>Ожидание</span>
+      </div>
+      <div id="xray"></div>
+      <div class="guard">
+        <span class="badge ok">Решения и цифры — правила в коде</span>
+        <span class="badge ok">В LLM нет ПДн: имён, сумм, карт</span>
+        <span class="badge ok">Без LLM демо работает</span>
+        <span class="badge">Данные синтетические</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Matrix + metrics -->
+  <section class="col-matrix">
+    <div class="panel">
+      <div class="ph">
+        <div><div class="eyebrow">База знаний</div><h2>Матрица поведенческих сценариев</h2></div>
+        <span class="badge" id="scCount">0</span>
+      </div>
+      <label class="search"><svg class="i muted" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Поиск: MCC, мерчант, паттерн…" aria-label="Поиск сценария"></label>
+      <div class="filters" id="filters"></div>
+      <div class="list" id="list"></div>
+    </div>
+    <div class="panel">
+      <div class="ph">
+        <div><div class="eyebrow">Эффект</div><h2>Метрики AI-консьержа</h2></div>
+        <span class="badge warn">Модель пилота</span>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div class="charts">
+        <div class="chart"><h3>Конверсия в кросс-продажу, %</h3><div class="legend"><span><i style="background:var(--base-bar)"></i>Без AI (контроль)</span><span><i style="background:var(--brand)"></i>С AI-консьержем</span></div><div id="ch1"></div></div>
+        <div class="chart"><h3>Кросс-sell выручка, млн ₸ (накоп.)</h3><div class="legend"><span><i style="background:var(--brand)"></i>Выручка банка</span></div><div id="ch2"></div></div>
+      </div>
+      <details class="tbl"><summary>Показать таблицей</summary><div id="tbl"></div></details>
+      <div class="sess" id="sess"></div>
+      <div class="foot">Демо-данные: смоделированы для презентации, не факт BCC. Сессионные счётчики считаются по вашим кликам.</div>
+    </div>
+  </section>
+</main>
+
+<dialog id="simDlg">
+  <form method="dialog" class="dlg" id="simForm">
+    <h2>Новая транзакция</h2>
+    <p>Выберите MCC, мерчанта и сумму — AI-ядро обработает платёж в реальном времени. Нет паттерна — подсказки не будет.</p>
+    <div class="field"><label for="fMcc">Категория / MCC</label><select id="fMcc"></select></div>
+    <div class="field"><label for="fMerchant">Мерчант</label><input id="fMerchant" required maxlength="40"></div>
+    <div class="row2">
+      <div class="field"><label for="fAmount">Сумма</label><input id="fAmount" type="number" min="1" step="1" required></div>
+      <div class="field"><label for="fCur">Валюта</label><select id="fCur"><option value="KZT">₸ KZT</option><option value="USD">$ USD</option></select></div>
+    </div>
+    <div class="dlg-f"><button class="btn btn-ghost" value="cancel" formnovalidate>Отмена</button><button class="btn btn-primary" value="ok" id="simGo">Провести платёж</button></div>
+  </form>
+</dialog>
+<div id="tip" role="tooltip"></div>
+
+<script>
+"use strict";
+/* ================= DATA (синтетика) ================= */
+const PERSONAS = [
+  {id:"p1",m:"b2c",name:"Частый путешественник",ini:"ЧП",sub:"6 поездок за год",acc:"#TravelCard",no:"•••• 4417",extra:"Кешбэк 12 480 ₸",bal:1245300,aff:["Путешествия","Развлечения"],feed:[["Yandex Go","Такси",-2100,"Сегодня, 08:12"],["Пополнение с депозита","Перевод",250000,"Вчера, 19:40"],["Magnum","Супермаркет",-12350,"Вчера, 18:05"],["Booking.com","Отели",-84200,"28 ноя"],["Starbucks","Кафе",-2900,"27 ноя"]]},
+  {id:"p2",m:"b2c",name:"Семьянин с ипотекой",ini:"СИ",sub:"Ипотека · 2 детей",acc:"Карта Bonus",no:"•••• 2093",extra:"Ипотека: платёж 15-го",bal:386900,aff:["Семья и дом","Здоровье","Финансы"],feed:[["Small","Супермаркет",-18400,"Сегодня, 09:30"],["Зарплата","Поступление",620000,"Вчера, 10:00"],["Ипотека BCC","Кредит",-214000,"15 ноя"],["Алсеко","Коммунальные",-27300,"12 ноя"],["Europharma","Аптека",-6800,"10 ноя"]]},
+  {id:"p3",m:"b2c",name:"Автовладелец",ini:"АВ",sub:"Toyota Camry · 2019",acc:"Карта Auto",no:"•••• 7781",extra:"Кешбэк АЗС 5%",bal:512400,aff:["Авто"],feed:[["Helios","АЗС",-18000,"Сегодня, 07:50"],["Пополнение","Перевод",150000,"Вчера, 20:10"],["Автомойка Shine","Авто",-4500,"30 ноя"],["Sinooil","АЗС",-16500,"26 ноя"],["Magnum","Супермаркет",-9800,"25 ноя"]]},
+  {id:"b1",m:"b2b",name:"Селлер на маркетплейсах",ini:"ИП",sub:"ИП · упрощёнка 910",acc:"Счёт ИП",no:"KZ•• 0451",extra:"Оборот за ноябрь 18,4 млн ₸",bal:2840000,aff:["Маркетплейсы","Кассовый поток","ВЭД"],feed:[["Wildberries","Выплата",1240000,"Сегодня, 06:00"],["ТОО «ПакСервис»","Поставщик",-380000,"Вчера, 15:20"],["Ozon реклама","Маркетинг",-150000,"29 ноя"],["Аренда склада","Аренда",-450000,"25 ноя"],["КГД: налоги","Налоги",-96000,"20 ноя"]]},
+  {id:"b2",m:"b2b",name:"Логистическая компания",ini:"ТОО",sub:"ТОО · 14 грузовиков",acc:"Расчётный счёт",no:"KZ•• 7720",extra:"Остаток на валютном: $ 12 400",bal:9620000,aff:["Логистика","ВЭД","Персонал"],feed:[["ТОО «КазТрансОйл-Ритейл»","Топливо",-1240000,"Сегодня, 05:40"],["ТОО «Ритейл Групп»","Оплата рейса",3800000,"Вчера, 17:00"],["Штрафы ПДД","Штрафы",-75000,"30 ноя"],["Зарплата водителям","Зарплата",-4200000,"25 ноя"],["Шиномонтаж «Profi»","Ремонт",-310000,"21 ноя"]]},
+  {id:"b3",m:"b2b",name:"Кофейня / HoReCa",ini:"ИП",sub:"2 точки · 11 сотрудников",acc:"Счёт ИП",no:"KZ•• 3318",extra:"Эквайринг: 1 840 чеков/мес",bal:1180000,aff:["HoReCa","Налоги","Кассовый поток","Персонал"],feed:[["Эквайринг: выручка","Поступление",420000,"Сегодня, 01:00"],["ТОО «Молочный Двор»","Поставщик",-185000,"Вчера, 11:30"],["ТОО «Coffee Import»","Зерно",-640000,"28 ноя"],["Аренда точки №2","Аренда",-700000,"25 ноя"],["Переводы сотрудникам","Зарплата",-1950000,"24 ноя"]]}
+];
+
+// sc: m mode, cat, t pattern, mcc, mn MCC name, mer merchant, a amount, cur, geo, rc receipt/OFD, min threshold,
+// tx offer text, ac actions [label, price₸], ag agents [name, what it did], why, base propensity, fee bank revenue ₸, rep per year
+const S = [
+ /* ---------------- B2C ---------------- */
+ {id:"c1",m:"b2c",cat:"Путешествия",t:"Подготовка к международной поездке",mcc:"4511",mn:"Авиалинии",mer:"Air Astana",a:186400,cur:"KZT",geo:"Онлайн · Алматы",rc:"Билет ALA→IST, 15 мая, 1 пасс.",min:40000,
+  tx:"Вижу рейс в Стамбул 15 мая. Оформить страховку выезжающих, трансфер из аэропорта и роуминг-пакет?",
+  ac:[["Страховка выезжающих, 7 дней",2500],["Трансфер аэропорт IST → отель",7900],["Роуминг Турция, 5 ГБ",3990]],
+  ag:[["Travel Agent","Распознал рейс и даты"],["Insurance Agent","Тариф по правилам: 7 дней, Турция"],["Partner API · Telecom","Пакет роуминга доступен"]],
+  why:["Покупка авиабилета (MCC 4511) только что","Направление за пределами Казахстана","Полиса выезжающих нет в истории операций"],base:58,fee:1900,rep:3},
+ {id:"c2",m:"b2c",cat:"Путешествия",t:"Проживание за рубежом",mcc:"7011",mn:"Отели",mer:"Booking.com",a:420,cur:"USD",geo:"Онлайн · Дубай",rc:"Отель, 4 ночи",min:100,
+  tx:"Бронь отеля в долларах. Платите #TravelCard — без комиссии за конвертацию и с кешбэком 3% на отели.",
+  ac:[["Перевыпустить платёж на #TravelCard",0],["Мультивалютный счёт USD",0],["Страховка путешественника",3200]],
+  ag:[["FX Agent","Посчитал потерю на конвертации"],["Card Agent","Подобрал #TravelCard"],["Insurance Agent","Тариф ОАЭ, 5 дней"]],
+  why:["Оплата отеля в USD (MCC 7011)","Конвертация с обычной карты стоит ~1,5%","Карты с кешбэком на путешествия нет"],base:44,fee:2600,rep:4},
+ {id:"c3",m:"b2c",cat:"Путешествия",t:"Оформление визы",mcc:"9399",mn:"Гос. услуги / визы",mer:"VFS Global",a:45000,cur:"KZT",geo:"Алматы",rc:"Визовый сбор Шенген",min:20000,
+  tx:"Похоже, вы оформляете шенгенскую визу. Нужен полис от €30 000 — оформим за минуту и пришлём PDF для консульства.",
+  ac:[["Полис для визы Шенген, 30 дней",6900],["Справка с банка для визы",0]],
+  ag:[["Travel Agent","Шенген → требования к полису"],["Insurance Agent","Покрытие €30 000"],["Docs Agent","Справка о счёте онлайн"]],
+  why:["Платёж визовому центру (MCC 9399)","Для Шенгена полис обязателен","Справку можно получить в приложении"],base:62,fee:2400,rep:1},
+ {id:"c4",m:"b2c",cat:"Путешествия",t:"Снятие наличных за рубежом",mcc:"6011",mn:"Банкоматы",mer:"ATM Garanti, Стамбул",a:200,cur:"USD",geo:"Турция",rc:"Комиссия стороннего банка",min:50,
+  tx:"Вы сняли наличные за границей с комиссией. С #TravelCard снятие до $500 в месяц бесплатно.",
+  ac:[["Открыть #TravelCard (виртуальная сразу)",0],["Перевести остаток на карту",0]],
+  ag:[["FX Agent","Комиссия ~$6 за снятие"],["Card Agent","Лимит бесплатных снятий"]],
+  why:["Снятие наличных в Турции (MCC 6011)","Комиссия чужого банка","#TravelCard не подключена"],base:38,fee:1500,rep:6},
+ {id:"c5",m:"b2c",cat:"Авто",t:"Регулярные заправки",mcc:"5541",mn:"АЗС",mer:"Helios",a:18000,cur:"KZT",geo:"Алматы",rc:"АИ-95, 52 л",min:5000,
+  tx:"Вы заправляетесь ~6 раз в месяц. Включите категорию «АЗС 5%» — вернётся около 5 400 ₸ в месяц.",
+  ac:[["Кешбэк-категория «АЗС 5%»",0],["Напомнить об ОСАГО за 14 дней",0]],
+  ag:[["Pattern Agent","6 заправок за 30 дней"],["Cashback Agent","Прогноз выгоды по истории"]],
+  why:["6 платежей на АЗС за 30 дней","Средний чек 18 000 ₸","Категория «АЗС» не выбрана"],base:66,fee:600,rep:12},
+ {id:"c6",m:"b2c",cat:"Авто",t:"Сезонное ТО авто",mcc:"7538",mn:"СТО",mer:"СТО «Мастер»",a:65000,cur:"KZT",geo:"Алматы",rc:"ТО-60 000 км, масло, фильтры",min:20000,
+  tx:"ТО пройдено, впереди зима. Зимние шины в рассрочку 0-0-6 и КАСКО-лайт со скидкой 15%?",
+  ac:[["Шины в рассрочку 0-0-6",0],["КАСКО-лайт, −15%",38000],["Запись на шиномонтаж",0]],
+  ag:[["Pattern Agent","ТО + декабрь → сезонный паттерн"],["Credit Agent","Лимит рассрочки по скорингу"],["Insurance Agent","КАСКО по возрасту авто"]],
+  why:["Оплата СТО (MCC 7538)","Сезон: декабрь","КАСКО нет в истории операций"],base:41,fee:5200,rep:1},
+ {id:"c7",m:"b2c",cat:"Авто",t:"Покупка автомобиля",mcc:"5511",mn:"Автосалоны",mer:"Toyota Center",a:500000,cur:"KZT",geo:"Алматы",rc:"Предоплата за авто",min:300000,
+  tx:"Предоплата в автосалон. Предварительно одобрим автокредит, оформим ОСАГО и запишем на регистрацию через eGov.",
+  ac:[["Автокредит: предодобрение",0],["ОСАГО онлайн",14500],["Регистрация авто (eGov)",0]],
+  ag:[["Credit Agent","Скоринг и предодобрение"],["Insurance Agent","ОСАГО по классу"],["Partner API · eGov","Слот на регистрацию"]],
+  why:["Крупный платёж автосалону (MCC 5511)","Автокредита в BCC нет","ОСАГО обязателен"],base:52,fee:48000,rep:1},
+ {id:"c8",m:"b2c",cat:"Авто",t:"Штраф ПДД",mcc:"9222",mn:"Штрафы",mer:"Штраф ПДД (камера)",a:17250,cur:"KZT",geo:"Алматы",rc:"Превышение скорости",min:1000,
+  tx:"Пришёл штраф. Оплатите в течение 7 дней — скидка 50%. Включить автооплату штрафов?",
+  ac:[["Оплатить со скидкой 50%",8625],["Автооплата штрафов",0]],
+  ag:[["Fines Agent","Проверил скидку по сроку"],["Payments Agent","Автоплатёж по ИИН"]],
+  why:["Новый штраф по вашему авто","Срок скидки: 7 дней","Автооплата не подключена"],base:71,fee:150,rep:4},
+ {id:"c9",m:"b2c",cat:"Семья и дом",t:"Пополнение в семье",mcc:"5641",mn:"Детские товары",mer:"Детский мир",a:96000,cur:"KZT",geo:"Алматы",rc:"Коляска, автокресло",min:50000,
+  tx:"Поздравляем! Откройте детский депозит и страховку здоровья ребёнка, а пособие оформим через eGov.",
+  ac:[["Детский депозит",0],["Страховка здоровья ребёнка",4900],["Пособие через eGov",0]],
+  ag:[["Life Event Agent","Покупки для новорождённого"],["Deposit Agent","Ставка депозита"],["Partner API · eGov","Заявка на пособие"]],
+  why:["Крупная покупка детских товаров (MCC 5641)","Коляска и автокресло в чеке","Детского депозита нет"],base:47,fee:3800,rep:1},
+ {id:"c10",m:"b2c",cat:"Семья и дом",t:"Подготовка к школе",mcc:"5943",mn:"Канцтовары",mer:"Комус",a:42000,cur:"KZT",geo:"Алматы",rc:"Рюкзак, тетради, форма",min:15000,
+  tx:"Сборы в школу. Рассрочка 0-0-6 на форму и технику и кешбэк 10% на канцтовары до 15 сентября.",
+  ac:[["Рассрочка 0-0-6",0],["Кешбэк 10% на канцтовары",0]],
+  ag:[["Pattern Agent","Школьный сезон"],["Credit Agent","Лимит рассрочки"]],
+  why:["Покупка канцтоваров (MCC 5943)","В чеке школьная форма","Сезон подготовки к школе"],base:45,fee:1700,rep:1},
+ {id:"c11",m:"b2c",cat:"Семья и дом",t:"Переезд или ремонт",mcc:"5712",mn:"Мебель",mer:"IKEA",a:450000,cur:"KZT",geo:"Алматы",rc:"Кухня, шкаф",min:150000,
+  tx:"Крупная покупка мебели. Перевести в рассрочку 0-0-12 и застраховать квартиру от залива?",
+  ac:[["Перевести в рассрочку 0-0-12",0],["Страхование квартиры",9900],["Переоформить коммуналку",0]],
+  ag:[["Credit Agent","Пост-рассрочка покупки"],["Insurance Agent","Тариф по площади"],["Partner API · ЕРЦ","Смена лицевого счёта"]],
+  why:["Платёж мебельному магазину (MCC 5712)","Сумма больше 150 000 ₸","Страховки имущества нет"],base:49,fee:7600,rep:1},
+ {id:"c12",m:"b2c",cat:"Семья и дом",t:"Регулярные коммунальные",mcc:"4900",mn:"Коммунальные",mer:"Алсеко",a:27300,cur:"KZT",geo:"Алматы",rc:"Квитанция за ноябрь",min:5000,
+  tx:"Вы платите коммуналку вручную каждый месяц. Включить автоплатёж с напоминанием за день?",
+  ac:[["Автоплатёж коммуналки",0],["Кешбэк 1% на коммунальные",0]],
+  ag:[["Pattern Agent","3 месяца ручной оплаты"],["Payments Agent","Шаблон автоплатежа"]],
+  why:["3 ручных платежа подряд (MCC 4900)","Автоплатёж не подключён"],base:63,fee:300,rep:12},
+ {id:"c13",m:"b2c",cat:"Здоровье",t:"Частые покупки в аптеке",mcc:"5912",mn:"Аптеки",mer:"Europharma",a:6800,cur:"KZT",geo:"Алматы",rc:"7 покупок за месяц",min:2000,
+  tx:"7 покупок в аптеке за месяц. ДМС-лайт с онлайн-врачом 24/7 обойдётся дешевле — 3 900 ₸ в месяц.",
+  ac:[["ДМС-лайт + телемедицина",3900],["Кешбэк 5% в аптеках",0]],
+  ag:[["Pattern Agent","7 аптечных чеков за 30 дней"],["Insurance Agent","ДМС-лайт по возрасту"]],
+  why:["7 покупок в аптеках за 30 дней","ДМС нет в истории операций"],base:39,fee:2100,rep:12},
+ {id:"c14",m:"b2c",cat:"Здоровье",t:"Платная медицина",mcc:"8062",mn:"Клиники",mer:"Клиника «Медикер»",a:120000,cur:"KZT",geo:"Алматы",rc:"Обследование",min:50000,
+  tx:"Крупный платёж в клинику. Разбить на 6 платежей без переплаты?",
+  ac:[["Рассрочка на лечение 0-0-6",0],["ДМС для семьи",7900]],
+  ag:[["Credit Agent","Пост-рассрочка"],["Insurance Agent","Семейный ДМС"]],
+  why:["Платёж клинике (MCC 8062)","Сумма больше 50 000 ₸"],base:43,fee:3600,rep:1},
+ {id:"c15",m:"b2c",cat:"Покупки",t:"Крупная покупка техники",mcc:"5732",mn:"Электроника",mer:"Technodom",a:620000,cur:"KZT",geo:"Алматы",rc:"Ноутбук",min:200000,
+  tx:"Покупка ноутбука на 620 000 ₸. Перевести в рассрочку 0-0-12 и добавить защиту от поломки на 2 года?",
+  ac:[["Рассрочка 0-0-12",0],["Защита техники, 2 года",14900]],
+  ag:[["Credit Agent","Пост-рассрочка покупки"],["Insurance Agent","Расширенная гарантия"]],
+  why:["Покупка электроники (MCC 5732)","Сумма больше 200 000 ₸"],base:51,fee:9800,rep:1},
+ {id:"c16",m:"b2c",cat:"Покупки",t:"Частые онлайн-покупки",mcc:"5964",mn:"Маркетплейсы",mer:"Wildberries",a:14300,cur:"KZT",geo:"Онлайн",rc:"9 заказов за месяц",min:3000,
+  tx:"9 заказов на маркетплейсах за месяц. Виртуальная карта для онлайн-покупок: кешбэк 3% и защита от мошенников.",
+  ac:[["Виртуальная карта Online",0],["Защита покупок",990]],
+  ag:[["Pattern Agent","9 онлайн-заказов"],["Fraud Agent","Риск по онлайн-платежам"]],
+  why:["9 покупок на маркетплейсах за 30 дней","Онлайн платите основной картой"],base:48,fee:900,rep:12},
+ {id:"c17",m:"b2c",cat:"Финансы",t:"Свободные деньги после зарплаты",mcc:"IN",mn:"Поступление зарплаты",mer:"Зарплата",a:620000,cur:"KZT",geo:"—",rc:"Зачисление",min:200000,
+  tx:"После прошлой зарплаты 40% денег лежали без дела. Откладывать 10% на сберегательный счёт автоматически?",
+  ac:[["Автоотчисление 10% на «Копилку»",0],["Депозит «Накопительный»",0]],
+  ag:[["Cashflow Agent","Средний неиспользуемый остаток"],["Deposit Agent","Ставка депозита"]],
+  why:["Зачисление зарплаты","Средний остаток к концу месяца больше 35%","Депозита нет"],base:46,fee:4200,rep:1},
+ {id:"c18",m:"b2c",cat:"Финансы",t:"Много подписок",mcc:"5815",mn:"Цифровые подписки",mer:"Spotify",a:2690,cur:"KZT",geo:"Онлайн",rc:"5 подписок",min:500,
+  tx:"У вас 5 подписок на 11 400 ₸ в месяц. Показать все в одном месте и отключить ненужные в 1 клик?",
+  ac:[["Менеджер подписок",0],["Кешбэк 10% на подписки",0]],
+  ag:[["Pattern Agent","5 регулярных подписок"],["Payments Agent","Управление списаниями"]],
+  why:["5 регулярных списаний (MCC 5815)","Сумма 11 400 ₸ в месяц"],base:57,fee:400,rep:12},
+ {id:"c19",m:"b2c",cat:"Развлечения",t:"Концерт или событие",mcc:"7922",mn:"Билеты",mer:"Ticketon",a:35000,cur:"KZT",geo:"Алматы",rc:"2 билета, 21 декабря",min:10000,
+  tx:"Билеты на 21 декабря. Вызвать такси к началу и застраховать билеты от отмены?",
+  ac:[["Такси к началу (партнёр)",0],["Страховка билетов",1200]],
+  ag:[["Event Agent","Дата и площадка"],["Partner API · Taxi","Предзаказ"]],
+  why:["Покупка билетов (MCC 7922)","Событие через 17 дней"],base:36,fee:500,rep:4},
+ {id:"c20",m:"b2c",cat:"Здоровье",t:"Абонемент в спортзал",mcc:"7997",mn:"Фитнес",mer:"Invictus Fitness",a:180000,cur:"KZT",geo:"Алматы",rc:"Годовой абонемент",min:50000,
+  tx:"Годовой абонемент оплачен. Страховка от несчастного случая на тренировках — 790 ₸ в месяц.",
+  ac:[["Страховка НС «Спорт»",790],["Рассрочка абонемента 0-0-6",0]],
+  ag:[["Insurance Agent","НС по виду спорта"],["Credit Agent","Пост-рассрочка"]],
+  why:["Оплата фитнес-клуба (MCC 7997)","Годовой абонемент"],base:34,fee:900,rep:12},
+ /* ---------------- B2B ---------------- */
+ {id:"b1",m:"b2b",cat:"Кассовый поток",t:"Кассовый разрыв через 5 дней",mcc:"CF",mn:"Регулярные платежи (прогноз)",mer:"Аренда склада",a:450000,cur:"KZT",geo:"—",rc:"Аренда 25-го, налог 25-го, поставщик 27-го",min:100000,
+  tx:"9 декабря остаток уйдёт в −620 000 ₸: аренда, налог и поставщик в одну неделю. Подстраховаться?",
+  ac:[["Овердрафт до 1 млн ₸ на 14 дней",0],["Перенести платёж поставщику",0],["Напомнить 3 должникам (1,1 млн ₸)",0]],
+  ag:[["Cashflow Agent","Прогноз остатка на 14 дней"],["Credit Scoring Agent","Лимит овердрафта"],["Receivables Agent","3 неоплаченных счёта"]],
+  why:["Регулярные платежи: аренда, налог, поставщик","Поступления по среднему за 8 недель","Прогноз: −620 000 ₸ через 5 дней"],base:61,fee:24000,rep:4},
+ {id:"b2",m:"b2b",cat:"Маркетплейсы",t:"Задержка выплат маркетплейса",mcc:"MP",mn:"Выплата маркетплейса",mer:"Wildberries",a:1240000,cur:"KZT",geo:"—",rc:"Выплата за 2 недели",min:200000,
+  tx:"Wildberries платит раз в 2 недели, а закуп нужен сейчас. Получите до 80% будущей выплаты уже сегодня.",
+  ac:[["Финансирование под выплаты, 80%",0],["Автоучёт продаж для 910",0]],
+  ag:[["Marketplace Agent","График выплат за 3 мес."],["Credit Scoring Agent","Лимит по обороту"]],
+  why:["Выплаты маркетплейса раз в 14 дней","Закуп у поставщиков до выплаты"],base:55,fee:31000,rep:12},
+ {id:"b3",m:"b2b",cat:"Маркетплейсы",t:"Рост рекламных расходов",mcc:"7311",mn:"Реклама",mer:"Ozon реклама",a:150000,cur:"KZT",geo:"Онлайн",rc:"Продвижение карточек",min:50000,
+  tx:"Расходы на рекламу выросли в 2 раза. Кредитная линия на закуп под сезон и кешбэк 2% на рекламу?",
+  ac:[["Кредитная линия 5 млн ₸",0],["Бизнес-карта: 2% на рекламу",0]],
+  ag:[["Pattern Agent","Реклама ×2 за месяц"],["Credit Scoring Agent","Лимит линии"]],
+  why:["Платёж за рекламу (MCC 7311)","Рост в 2 раза к прошлому месяцу"],base:42,fee:18000,rep:4},
+ {id:"b4",m:"b2b",cat:"ВЭД",t:"Закуп у поставщика в Китае",mcc:"SW",mn:"SWIFT-перевод",mer:"Yiwu Trading Co.",a:18500,cur:"USD",geo:"Китай",rc:"Инвойс, контракт",min:5000,
+  tx:"Платёж $18 500 в Китай. Зафиксировать курс на следующий платёж и поставить контракт на учёт онлайн?",
+  ac:[["Фиксация курса (форвард)",0],["Валютный контроль онлайн",0],["Платёж в юанях (CNY)",0]],
+  ag:[["FX Agent","Курсовой риск по графику платежей"],["Compliance Agent","Порог учёта контракта"],["Partner API · SWIFT","Маршрут в CNY"]],
+  why:["Исходящий SWIFT в Китай","Сумма выше порога учёта контракта","Курс не зафиксирован"],base:48,fee:42000,rep:6},
+ {id:"b5",m:"b2b",cat:"ВЭД",t:"Таможенные платежи",mcc:"9311",mn:"Таможня / налоги",mer:"КГД: таможня",a:2100000,cur:"KZT",geo:"Хоргос",rc:"ДТ, пошлина + НДС",min:300000,
+  tx:"Груз на таможне. Банковская гарантия вместо внесения залога деньгами сохранит 2,1 млн ₸ в обороте.",
+  ac:[["Таможенная гарантия онлайн",0],["Автоплатёж таможенных сборов",0]],
+  ag:[["Customs Agent","Декларация и сумма"],["Guarantee Agent","Лимит гарантии"]],
+  why:["Платёж в таможню","Деньги заморожены до выпуска груза"],base:46,fee:36000,rep:6},
+ {id:"b6",m:"b2b",cat:"Логистика",t:"Топливные расходы автопарка",mcc:"5542",mn:"АЗС (флот)",mer:"КазТрансОйл-Ритейл",a:1240000,cur:"KZT",geo:"Трасса Алматы — Астана",rc:"14 машин, 6 200 л",min:200000,
+  tx:"Топливо — 1,2 млн ₸ в неделю. Топливные карты на каждого водителя: лимиты, отчёт и кешбэк 2%.",
+  ac:[["Топливные карты (14 шт.)",0],["Лимиты и отчёт по водителям",0]],
+  ag:[["Fleet Agent","Расход по машинам"],["Card Agent","Корпоративные карты"]],
+  why:["Крупные платежи на АЗС каждую неделю","Карты не разделены по водителям"],base:59,fee:14000,rep:12},
+ {id:"b7",m:"b2b",cat:"Логистика",t:"Расширение автопарка",mcc:"5511",mn:"Автосалоны (грузовые)",mer:"ТОО «Shacman KZ»",a:6000000,cur:"KZT",geo:"Алматы",rc:"Предоплата за тягач",min:2000000,
+  tx:"Предоплата за тягач. Лизинг с авансом 15% и КАСКО на парк — платёж из выручки, а не из оборотки.",
+  ac:[["Лизинг тягача, аванс 15%",0],["КАСКО на парк",0]],
+  ag:[["Leasing Agent","Расчёт графика"],["Credit Scoring Agent","Одобрение по обороту"],["Insurance Agent","Парковый тариф"]],
+  why:["Крупный платёж в автосалон грузовой техники","Лизинга в BCC нет"],base:44,fee:180000,rep:1},
+ {id:"b8",m:"b2b",cat:"Логистика",t:"Штрафы автопарка",mcc:"9222",mn:"Штрафы",mer:"Штрафы ПДД",a:75000,cur:"KZT",geo:"—",rc:"5 штрафов за месяц",min:10000,
+  tx:"5 штрафов за месяц. Автооплата со скидкой 50% и отчёт, какой водитель нарушает.",
+  ac:[["Автооплата штрафов парка",0],["Отчёт по водителям",0]],
+  ag:[["Fines Agent","Сроки скидки"],["Fleet Agent","Привязка к водителям"]],
+  why:["5 штрафов на машины компании","Часть оплачена без скидки"],base:64,fee:900,rep:12},
+ {id:"b9",m:"b2b",cat:"Логистика",t:"Крупный контракт на перевозку",mcc:"IN",mn:"Поступление по контракту",mer:"ТОО «Ритейл Групп»",a:3800000,cur:"KZT",geo:"—",rc:"Аванс по договору",min:1000000,
+  tx:"Аванс по крупному контракту. Застраховать груз и выпустить гарантию исполнения онлайн?",
+  ac:[["Страхование груза",0],["Гарантия исполнения договора",0]],
+  ag:[["Contract Agent","Сумма и срок договора"],["Insurance Agent","Карго-тариф"],["Guarantee Agent","Лимит гарантии"]],
+  why:["Аванс больше 1 млн ₸","Груз не застрахован"],base:41,fee:28000,rep:4},
+ {id:"b10",m:"b2b",cat:"HoReCa",t:"Рост закупа у поставщиков",mcc:"5141",mn:"Оптовые продукты",mer:"ТОО «Coffee Import»",a:640000,cur:"KZT",geo:"Алматы",rc:"Зерно, 120 кг",min:200000,
+  tx:"Закуп зерна вырос на 30% перед праздниками. Кредит на оборотку до 3 млн ₸ с погашением из эквайринга?",
+  ac:[["Оборотный кредит из эквайринга",0],["Отсрочка платежа поставщику",0]],
+  ag:[["Pattern Agent","Сезонный рост закупа"],["Credit Scoring Agent","Лимит по эквайрингу"]],
+  why:["Закуп +30% к среднему","Сезон: декабрь","Выручка по эквайрингу стабильна"],base:52,fee:21000,rep:4},
+ {id:"b11",m:"b2b",cat:"HoReCa",t:"Много переводов от физлиц",mcc:"P2P",mn:"Входящие переводы",mer:"Переводы «за кофе»",a:184000,cur:"KZT",geo:"—",rc:"210 переводов за неделю",min:50000,
+  tx:"210 переводов от физлиц за неделю. Подключите QR-эквайринг с комиссией 0,95% и онлайн-кассу.",
+  ac:[["QR-эквайринг 0,95%",0],["Онлайн-касса (ОФД)",0]],
+  ag:[["Pattern Agent","Поток P2P-оплат"],["Compliance Agent","Риск смешения личного и бизнеса"]],
+  why:["Больше 200 переводов от физлиц за неделю","Эквайринг на точке №2 не подключён"],base:58,fee:16000,rep:12},
+ {id:"b12",m:"b2b",cat:"HoReCa",t:"Покупка оборудования",mcc:"5046",mn:"Оборудование",mer:"ТОО «Barista Pro»",a:3500000,cur:"KZT",geo:"Алматы",rc:"Кофемашина La Marzocco",min:1000000,
+  tx:"Покупка кофемашины за 3,5 млн ₸. Лизинг оборудования на 24 месяца и страховка от поломки?",
+  ac:[["Лизинг оборудования, 24 мес.",0],["Страхование оборудования",0]],
+  ag:[["Leasing Agent","График платежей"],["Insurance Agent","Тариф на оборудование"]],
+  why:["Крупный платёж за оборудование","Оплата из оборотных средств"],base:39,fee:85000,rep:1},
+ {id:"b13",m:"b2b",cat:"Налоги",t:"Срок налога по 910 через 7 дней",mcc:"TAX",mn:"Налоговый календарь",mer:"КГД",a:96000,cur:"KZT",geo:"—",rc:"ФНО 910, II полугодие",min:10000,
+  tx:"Через 7 дней срок оплаты по форме 910 — около 312 000 ₸. Зарезервировать сумму и оплатить автоматически?",
+  ac:[["Резерв суммы налога",0],["Автоплатёж в срок",0],["Сдать 910 через приложение",0]],
+  ag:[["Tax Agent","Расчёт по обороту"],["Payments Agent","Автоплатёж в срок"]],
+  why:["Режим: упрощённая декларация 910","Оборот за полугодие известен","Срок через 7 дней"],base:68,fee:700,rep:2},
+ {id:"b14",m:"b2b",cat:"Персонал",t:"Ручная выплата зарплаты",mcc:"PAY",mn:"Переводы сотрудникам",mer:"Переводы сотрудникам",a:1950000,cur:"KZT",geo:"—",rc:"11 переводов физлицам",min:300000,
+  tx:"Вы вручную переводите зарплату 11 сотрудникам. Зарплатный проект посчитает ОПВ и ИПН и выплатит в 1 клик.",
+  ac:[["Зарплатный проект",0],["Автоплатёж ОПВ / ИПН",0]],
+  ag:[["Payroll Agent","Реестр по переводам"],["Tax Agent","Расчёт ОПВ / ИПН"]],
+  why:["11 переводов физлицам в один день","Повторяется каждый месяц"],base:62,fee:22000,rep:12},
+ {id:"b15",m:"b2b",cat:"Кассовый поток",t:"Ежемесячная аренда",mcc:"6513",mn:"Аренда",mer:"Аренда точки №2",a:700000,cur:"KZT",geo:"Алматы",rc:"Договор аренды",min:100000,
+  tx:"Аренда 700 000 ₸ каждый месяц 25-го. Автоплатёж и депозит «Овернайт» на деньги до даты платежа?",
+  ac:[["Автоплатёж аренды",0],["Депозит «Овернайт»",0]],
+  ag:[["Pattern Agent","Регулярный платёж 25-го"],["Deposit Agent","Доход на остаток"]],
+  why:["Аренда 6 месяцев подряд","Деньги лежат на счёте до 25-го"],base:54,fee:6000,rep:12},
+ {id:"b16",m:"b2b",cat:"Кассовый поток",t:"Свободный остаток на счёте",mcc:"BAL",mn:"Остаток на счёте",mer:"Остаток",a:9620000,cur:"KZT",geo:"—",rc:"Средний остаток за 30 дней",min:3000000,
+  tx:"На счёте больше 9 млн ₸ без движения 10+ дней. Овернайт-депозит принесёт около 85 000 ₸ в месяц.",
+  ac:[["Депозит «Овернайт»",0],["Неснижаемый остаток под %",0]],
+  ag:[["Cashflow Agent","Свободный остаток"],["Deposit Agent","Доходность"]],
+  why:["Остаток больше 3 млн ₸ 10+ дней","Депозита нет"],base:57,fee:9500,rep:12},
+ {id:"b17",m:"b2b",cat:"Налоги",t:"Участие в госзакупках",mcc:"9399",mn:"Госзакупки",mer:"Портал госзакупок",a:450000,cur:"KZT",geo:"—",rc:"Обеспечение заявки",min:50000,
+  tx:"Вы внесли обеспечение заявки на госзакупку деньгами. В следующий раз — банковская гарантия онлайн за 15 минут.",
+  ac:[["Гарантия для госзакупок",0]],
+  ag:[["Tender Agent","Требования лота"],["Guarantee Agent","Лимит гарантии"]],
+  why:["Платёж обеспечения заявки","Деньги заморожены до итогов"],base:47,fee:12000,rep:4},
+ {id:"b18",m:"b2b",cat:"ВЭД",t:"Платёж новому контрагенту",mcc:"NEW",mn:"Новый контрагент",mer:"ТОО «Альфа Трейд»",a:4200000,cur:"KZT",geo:"—",rc:"Первый платёж, 4,2 млн ₸",min:1000000,
+  tx:"Первый платёж 4,2 млн ₸ новому контрагенту. Проверить его по реестрам, налоговой и судам до отправки?",
+  ac:[["Проверка контрагента",0],["Отложить платёж до проверки",0]],
+  ag:[["Risk Agent","Признаки риска"],["Partner API · Реестры","Статус компании"]],
+  why:["Первый платёж этому БИН","Сумма больше 1 млн ₸"],base:66,fee:3000,rep:12}
+];
+
+const METRICS = {
+  b2c:{months:["Июл","Авг","Сен","Окт","Ноя","Дек"],ctrl:[2.1,2.0,2.3,2.2,2.4,2.3],ai:[2.1,3.4,4.6,5.2,5.9,6.4],rev:[0,18,41,66,92,121],churn:"1 240",churnL:"клиентов удержано",revL:"кросс-sell за пилот"},
+  b2b:{months:["Июл","Авг","Сен","Окт","Ноя","Дек"],ctrl:[3.0,3.1,2.9,3.2,3.0,3.1],ai:[3.0,4.8,6.1,7.0,7.6,8.3],rev:[0,34,79,128,180,236],churn:"310",churnL:"бизнесов удержано",revL:"кросс-sell за пилот"}
+};
+
+/* ================= STATE ================= */
+const st = {mode:"b2c", persona:PERSONAS[0], feed:[], active:null, cat:"Все", q:"", shown:{}, sess:{trig:0, acc:0, rev:0}, run:0};
+
+/* ================= HELPERS ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf = n => Math.round(n).toLocaleString("ru-RU");
+const money = (n, cur="KZT") => cur === "USD" ? "$ " + nf(n) : nf(n) + " ₸";
+const signed = (n, cur) => (n > 0 ? "+" : "−") + money(Math.abs(n), cur);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const USD = 520; // shortcut: фиксированный курс для демо, в проде — курс из ядра банка
+const inKzt = (a, cur) => cur === "USD" ? a * USD : a;
+const short = s => s.length > 4 ? s.slice(0, 3) : s;
+
+/* Propensity и экономика — только правила, без модели. */
+function score(sc, persona, amount, cur) {
+  const f = [["База сценария", sc.base]];
+  f.push(persona.aff.includes(sc.cat) ? ["Профиль совпадает с категорией", 14] : ["Профиль не про эту категорию", -6]);
+  if (inKzt(amount, cur) >= inKzt(sc.min, sc.cur) * 2) f.push(["Сумма выше порога ×2", 4]);
+  f.push(["Сигнал свежий (< 5 мин)", 6]);
+  const seen = st.shown[sc.id] || 0;
+  if (seen) f.push(["Уже показывали в сессии ×" + seen, -15 * seen]);
+  const p = clamp(f.reduce((s, x) => s + x[1], 0), 5, 95);
+  return {p, f, exp: sc.fee * p / 100, ltv: sc.fee * sc.rep * 3 * p / 100};
+}
+
+/* ================= RENDER: header / persona ================= */
+function renderPersonas() {
+  const list = PERSONAS.filter(p => p.m === st.mode);
+  $("#personas").innerHTML = list.map(p =>
+    `<button class="pchip" data-p="${p.id}" aria-pressed="${p.id === st.persona.id}">${esc(p.name)}</button>`).join("");
+}
+function setPersona(p) {
+  st.persona = p; st.active = null; st.run++;
+  st.feed = p.feed.map(([m, c, a, t]) => ({m, c, a, t, cur:"KZT"}));
+  $("#ava").textContent = p.ini; $("#pName").textContent = p.name; $("#pSub").textContent = p.sub;
+  $("#accName").textContent = p.acc; $("#accNo").textContent = p.no; $("#accExtra").textContent = p.extra;
+  $("#balance").textContent = money(p.bal);
+  $("#slot").innerHTML = ""; closeChat(); chatReset();
+  renderPersonas(); renderFeed(); renderIdle(); renderList();
+}
+function setMode(m) {
+  st.mode = m; st.cat = "Все"; st.q = ""; $("#q").value = "";
+  document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === m));
+  renderFilters(); renderMetrics();
+  setPersona(PERSONAS.find(p => p.m === m));
+}
+
+/* ================= RENDER: phone ================= */
+function renderFeed(newIdx) {
+  $("#feed").innerHTML = st.feed.map((x, i) => `
+    <div class="tx${i === newIdx ? " new" : ""}">
+      <div class="ic">${esc(short(x.c).toUpperCase())}</div>
+      <div class="tm"><b>${esc(x.m)}</b><small>${esc(x.c)} · ${esc(x.t)}</small></div>
+      <div class="ta num${x.a > 0 ? " plus" : ""}">${signed(x.a, x.cur)}</div>
+    </div>`).join("");
+}
+function island(text) {
+  const el = $("#island");
+  $("#islandText").textContent = text;
+  el.classList.add("open");
+  setTimeout(() => el.classList.remove("open"), 2200);
+}
+function renderCard(sc, sco) {
+  const items = sc.ac.map((a, i) => `
+    <label class="cc-item"><input type="checkbox" checked data-i="${i}"><span>${esc(a[0])}</span><b class="num">${a[1] ? money(a[1]) : "бесплатно"}</b></label>`).join("");
+  $("#slot").innerHTML = `
+    <div class="cc" role="region" aria-label="Подсказка AI-консьержа">
+      <div class="cc-h"><span class="ai"><span class="dot"></span>AI-консьерж</span><span class="muted" style="font-size:11px">сейчас · ${sco.p}% релевантно</span><span class="grow"></span><button id="ccClose" aria-label="Скрыть подсказку"><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <p>${esc(sc.tx)}</p>
+      <div class="cc-items">${items}</div>
+      <div class="cc-act">
+        <button class="btn btn-primary" id="ccGo">Подключить выбранное · <span id="ccSum" class="num"></span></button>
+        <div class="cc-links"><button id="ccWhy">Почему я это вижу?</button><button id="ccAsk">Уточнить в чате →</button></div>
+      </div>
+      <div class="why" id="whyBox"><b>Сработали сигналы:</b><ul>${sc.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul>
+        <div class="note">Решение приняли правила банка, не модель. В LLM не передавались имя, суммы и номер карты.</div></div>
+    </div>`;
+  const upd = () => {
+    const sum = [...document.querySelectorAll(".cc-item input")].reduce((s, c) => s + (c.checked ? sc.ac[c.dataset.i][1] : 0), 0);
+    const n = document.querySelectorAll(".cc-item input:checked").length;
+    $("#ccSum").textContent = sum ? money(sum) : "бесплатно";
+    $("#ccGo").disabled = n === 0; $("#ccGo").style.opacity = n ? 1 : .5;
+  };
+  document.querySelectorAll(".cc-item input").forEach(c => c.addEventListener("change", upd)); upd();
+  $("#ccClose").onclick = () => { $("#slot").innerHTML = `<div class="silent">Подсказка скрыта. Повторно по этому событию не покажем.</div>`; };
+  $("#ccWhy").onclick = () => $("#whyBox").classList.toggle("open");
+  $("#ccAsk").onclick = openChat;
+  $("#ccGo").onclick = () => {
+    const chosen = [...document.querySelectorAll(".cc-item input:checked")].map(c => sc.ac[c.dataset.i]);
+    st.sess.acc++; st.sess.rev += sc.fee; renderSess();
+    $("#slot").innerHTML = `<div class="cc"><div class="cc-done">
+      <div class="ck"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></div>
+      <b>Готово к подтверждению: ${chosen.length} ${plural(chosen.length, "заявка", "заявки", "заявок")}</b>
+      <small>Демо: ничего не списано и не оформлено без вашего подтверждения.</small></div></div>`;
+  };
+}
+const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c; };
+
+/* ================= X-RAY ================= */
+function renderIdle() {
+  setXState("", "Ожидание");
+  $("#xray").innerHTML = `<div class="idle"><div class="big"><svg class="i" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
+    <b>Ждём транзакцию</b>Выберите сценарий в матрице справа или нажмите «Симулировать транзакцию». Пайплайн покажет каждый шаг.</div>`;
+}
+function setXState(cls, text) { const b = $("#xrayState"); b.className = "badge " + cls; b.innerHTML = `<span class="dot"></span>${text}`; }
+
+const STEPS = [
+  ["Ingestion & Enrichment","Парсинг и обогащение транзакции"],
+  ["Behavioral Pattern Matching","Какой поведенческий паттерн сработал"],
+  ["Multi-Agent Orchestration","Какие микро-агенты подключились"],
+  ["Propensity & Unit Economics","Вероятность конверсии и эффект в деньгах"]
+];
+async function runPipeline(tx, sc) {
+  const id = ++st.run;
+  st.sess.trig++; renderSess();
+  setXState("warn", "Обработка…");
+  $("#xray").innerHTML = `<div class="steps">${STEPS.map((s, i) => `
+    <div class="step" id="st${i}"><div class="n">${i + 1}</div>
+      <div class="sh"><b>${s[0]}</b><span class="muted" style="font-size:12px">${s[1]}</span><span class="grow"></span><span class="ms" id="ms${i}"></span></div>
+      <div id="sb${i}"></div></div>`).join("")}</div>`;
+  const sco = sc ? score(sc, st.persona, tx.a, tx.cur) : null;
+  const lat = [18, 34, 0, 9];
+  const bodies = [
+    () => `<div class="sb"><div class="kv">
+      <div><small>MCC</small><span>${esc(tx.mcc)} · ${esc(tx.mn)}</span></div>
+      <div><small>Мерчант</small><span>${esc(tx.mer)}</span></div>
+      <div><small>Сумма</small><span class="num">${money(tx.a, tx.cur)}${tx.cur === "USD" ? ` <span class="muted">≈ ${money(tx.a * USD)}</span>` : ""}</span></div>
+      <div><small>Время</small><span>${new Date().toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"})}</span></div>
+      <div><small>Гео</small><span>${esc(tx.geo)}</span></div>
+      <div><small>Чек / ОФД</small><span>${esc(tx.rc)}</span></div>
+    </div></div>`,
+    () => sc ? `<div class="sb"><div class="pattern"><span class="badge ok">Паттерн</span><b>${esc(sc.t)}</b></div>
+      <ul class="rules"><li>MCC ${esc(sc.mcc)} входит в правило «${esc(sc.cat)}»</li>
+      <li>Сумма ${money(tx.a, tx.cur)} ≥ порога ${money(sc.min, sc.cur)}</li>
+      ${sc.why.map(w => `<li>${esc(w)}</li>`).join("")}
+      <li class="${st.shown[sc.id] ? "no" : ""}">${st.shown[sc.id] ? "Уже показывали в этой сессии — понижаем приоритет" : "Не показывали в этой сессии"}</li></ul></div>`
+      : `<div class="sb"><div class="pattern"><span class="badge warn">Нет паттерна</span><b>Подсказки не будет</b></div>
+      <ul class="rules"><li class="no">Ни одно правило не совпало с MCC ${esc(tx.mcc)} и суммой</li><li class="no">Витрина молчит — лишний шум хуже, чем пропущенный оффер</li></ul></div>`,
+    () => `<div class="sb"><div class="agents">
+      <div class="agent"><span class="ag">OR</span><div class="grow"><b>Orchestrator</b><small>Маршрутизация по паттерну «${esc(sc.t)}»</small></div><span class="badge ok">ok</span></div>
+      ${sc.ag.map((a, i) => `<div class="agent" style="animation-delay:${(i + 1) * 120}ms"><span class="ag">${esc(a[0].split(/[\s·]+/).map(w => w[0]).join("").slice(0, 2))}</span><div class="grow"><b>${esc(a[0])}</b><small>${esc(a[1])}</small></div><span class="ms">${22 + i * 17} мс</span></div>`).join("")}
+      <div class="agent" style="animation-delay:${(sc.ag.length + 1) * 120}ms"><span class="ag">TX</span><div class="grow"><b>Copy Agent (LLM, опционально)</b><small>Формулирует текст карточки. Вход: код паттерна и признаки, без ПДн</small></div><span class="badge">текст</span></div>
+    </div></div>`,
+    () => `<div class="sb"><div class="score"><div><div class="big num">${sco.p}%</div><small class="muted">propensity</small></div>
+      <div><div class="meter"><i id="meter"></i></div><div class="factors">${sco.f.map(x => `<div><span class="muted">${esc(x[0])}</span><b class="num">${x[1] > 0 ? "+" : "−"}${Math.abs(x[1])}</b></div>`).join("")}</div></div></div>
+      <div class="econ">
+        <div><small>Доход банка при конверсии</small><b class="num">${money(sc.fee)}</b></div>
+        <div><small>Ожидаемый доход (p × доход)</small><b class="num">${money(sco.exp)}</b></div>
+        <div><small>LTV-эффект за 3 года</small><b class="num">${money(sco.ltv)}</b></div>
+      </div></div>`
+  ];
+  const total = sc ? 4 : 2;
+  lat[2] = sc ? 40 + sc.ag.length * 17 : 0;
+  for (let i = 0; i < 4; i++) {
+    const el = $("#st" + i);
+    if (i >= total) { el.classList.add("skip"); $("#ms" + i).textContent = "пропущен"; continue; }
+    el.classList.add("run");
+    await sleep(i === 2 ? 700 : 520);
+    if (id !== st.run) return;
+    el.classList.remove("run"); el.classList.add("done");
+    $("#ms" + i).textContent = lat[i] + " мс";
+    $("#sb" + i).innerHTML = bodies[i]();
+    if (i === 3) requestAnimationFrame(() => { const m = $("#meter"); if (m) m.style.width = sco.p + "%"; });
+  }
+  const sum = lat.slice(0, total).reduce((a, b) => a + b, 0);
+  if (sc) {
+    setXState("ok", `Готово · ${sum} мс`);
+    island("Консьерж: " + sc.t.toLowerCase());
+    renderCard(sc, sco);
+    st.shown[sc.id] = (st.shown[sc.id] || 0) + 1;
+    chatReset(sc);
+  } else {
+    setXState("", `Без подсказки · ${sum} мс`);
+    $("#slot").innerHTML = `<div class="silent">Платёж прошёл. Подходящего сценария нет — консьерж не беспокоит.</div>`;
+  }
+}
+
+function trigger(tx, sc) {
+  st.active = sc ? sc.id : null;
+  st.feed.unshift({m: tx.mer, c: tx.mn, a: tx.mcc === "IN" || tx.mcc === "MP" || tx.mcc === "P2P" ? Math.abs(tx.a) : -Math.abs(tx.a), t: "только что", cur: tx.cur});
+  if (st.feed.length > 8) st.feed.pop();
+  $("#slot").innerHTML = ""; closeChat();
+  renderFeed(0); renderList();
+  $("#app").scrollTo({top: 0, behavior: "smooth"});
+  runPipeline(tx, sc);
+}
+const runScenario = sc => trigger({mcc: sc.mcc, mn: sc.mn, mer: sc.mer, a: sc.a, cur: sc.cur, geo: sc.geo, rc: sc.rc}, sc);
+
+/* ================= MATRIX ================= */
+function modeScenarios() { return S.filter(s => s.m === st.mode); }
+function renderFilters() {
+  const cats = ["Все", ...new Set(modeScenarios().map(s => s.cat))];
+  $("#filters").innerHTML = cats.map(c => `<button data-c="${esc(c)}" aria-pressed="${c === st.cat}">${esc(c)}</button>`).join("");
+}
+function renderList() {
+  const q = st.q.trim().toLowerCase();
+  const list = modeScenarios().filter(s => (st.cat === "Все" || s.cat === st.cat) &&
+    (!q || [s.t, s.mer, s.mcc, s.mn, s.cat].join(" ").toLowerCase().includes(q)));
+  $("#scCount").textContent = list.length + " из " + modeScenarios().length;
+  $("#list").innerHTML = list.length ? list.map(s => {
+    const p = score(s, st.persona, s.a, s.cur).p;
+    return `<button class="sc${s.id === st.active ? " active" : ""}" data-s="${s.id}">
+      <span class="mcc">MCC<br>${esc(s.mcc)}</span>
+      <span class="grow"><b>${esc(s.t)}</b><small>${esc(s.mer)} · ${money(s.a, s.cur)} · ${esc(s.cat)}</small></span>
+      <span class="badge ${p >= 60 ? "ok" : ""} num">${p}%</span></button>`;
+  }).join("") : `<div class="empty">Ничего не нашли. Попробуйте MCC или название мерчанта.</div>`;
+}
+
+/* ================= METRICS ================= */
+function barChart(labels, series) {
+  const W = 300, H = 150, pl = 26, pb = 18, pt = 8, max = Math.ceil(Math.max(...series.flatMap(s => s.v)) / 2) * 2;
+  const iw = W - pl, ih = H - pb - pt, gw = iw / labels.length, bw = Math.min(12, (gw - 10) / series.length - 2);
+  let g = "";
+  for (let t = 0; t <= max; t += max / 4) { const y = pt + ih - t / max * ih; g += `<line class="gl" x1="${pl}" x2="${W}" y1="${y}" y2="${y}"/><text x="${pl - 6}" y="${y + 3}" text-anchor="end">${t}</text>`; }
+  labels.forEach((l, i) => {
+    const cx = pl + gw * i + gw / 2;
+    series.forEach((s, j) => {
+      const v = s.v[i], h = v / max * ih, x = cx - (series.length * (bw + 2)) / 2 + j * (bw + 2), y = pt + ih - h;
+      g += `<g class="bar" data-tip="${esc(l)} · ${esc(s.n)}: ${v}%"><rect class="hit" x="${x - 2}" y="${pt}" width="${bw + 4}" height="${ih}"/><rect class="v" x="${x}" y="${y}" width="${bw}" height="${h}" rx="3" fill="${s.c}"/></g>`;
+    });
+    g += `<text x="${cx}" y="${H - 4}" text-anchor="middle">${esc(l)}</text>`;
+  });
+  const last = series[series.length - 1], lx = pl + gw * (labels.length - 1) + gw / 2 + bw / 2 + 1, ly = pt + ih - last.v[labels.length - 1] / max * ih - 6;
+  g += `<text x="${lx}" y="${ly}" text-anchor="middle" style="font-weight:700;fill:var(--text)">${last.v[labels.length - 1]}%</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Конверсия по месяцам">${g}</svg>`;
+}
+function lineChart(labels, v) {
+  const W = 300, H = 150, pl = 30, pb = 18, pt = 12, max = Math.ceil(Math.max(...v) / 50) * 50;
+  const iw = W - pl - 10, ih = H - pb - pt, X = i => pl + iw * i / (labels.length - 1), Y = x => pt + ih - x / max * ih;
+  let g = "";
+  for (let t = 0; t <= max; t += max / 4) g += `<line class="gl" x1="${pl}" x2="${W}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${pl - 6}" y="${Y(t) + 3}" text-anchor="end">${t}</text>`;
+  const pts = v.map((x, i) => `${X(i)},${Y(x)}`).join(" ");
+  g += `<polygon points="${X(0)},${Y(0)} ${pts} ${X(v.length - 1)},${Y(0)}" fill="var(--brand)" opacity=".1"/>`;
+  g += `<polyline points="${pts}" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linejoin="round"/>`;
+  v.forEach((x, i) => {
+    g += `<g data-tip="${esc(labels[i])}: ${x} млн ₸"><rect class="hit" x="${X(i) - 18}" y="${pt}" width="36" height="${ih}"/><circle class="mk" cx="${X(i)}" cy="${Y(x)}" r="4" fill="var(--brand)" stroke="var(--card)" stroke-width="2"/></g>`;
+    g += `<text x="${X(i)}" y="${H - 4}" text-anchor="middle">${esc(labels[i])}</text>`;
+  });
+  g += `<text x="${X(v.length - 1)}" y="${Y(v[v.length - 1]) - 10}" text-anchor="end" style="font-weight:700;fill:var(--text)">${v[v.length - 1]} млн ₸</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Накопленная выручка">${g}</svg>`;
+}
+function renderMetrics() {
+  const m = METRICS[st.mode], n = m.ai.length - 1;
+  const up = (m.ai[n] - m.ctrl[n]).toFixed(1).replace(".", ",");
+  $("#kpis").innerHTML = `
+    <div class="kpi"><small>Conversion uplift</small><b class="num">+${up} п.п.</b><em>×${(m.ai[n] / m.ctrl[n]).toFixed(1).replace(".", ",")} к контролю</em></div>
+    <div class="kpi"><small>Cross-sell revenue</small><b class="num">${m.rev[n]} млн ₸</b><em>${m.revL}</em></div>
+    <div class="kpi"><small>Saved churn</small><b class="num">${m.churn}</b><em>${m.churnL}</em></div>`;
+  const base = getComputedStyle(document.documentElement).getPropertyValue("--base-bar").trim();
+  $("#ch1").innerHTML = barChart(m.months, [{n: "Без AI", v: m.ctrl, c: base}, {n: "С AI", v: m.ai, c: "var(--brand)"}]);
+  $("#ch2").innerHTML = lineChart(m.months, m.rev);
+  $("#tbl").innerHTML = `<table><tr><th>Месяц</th><th>Без AI, %</th><th>С AI, %</th><th>Выручка, млн ₸</th></tr>${m.months.map((x, i) => `<tr><td>${x}</td><td>${m.ctrl[i]}</td><td>${m.ai[i]}</td><td>${m.rev[i]}</td></tr>`).join("")}</table>`;
+}
+function renderSess() {
+  $("#sess").innerHTML = `<span>Сессия демо:</span><span>триггеров<b class="num">${st.sess.trig}</b></span><span>принято<b class="num">${st.sess.acc}</b></span><span>доход банка<b class="num">${money(st.sess.rev)}</b></span>`;
+}
+
+/* ================= CHAT (правила, без LLM) ================= */
+let chatSc = null;
+function chatReset(sc = null) {
+  chatSc = sc;
+  $("#chatBody").innerHTML = "";
+  bot(sc ? `Я про «${sc.t.toLowerCase()}». Спросите о цене, сроках или почему я это предлагаю.` : "Привет! Я подсказываю только к месту — когда вижу событие в операциях. Пока сигналов нет.");
+  $("#chatChips").innerHTML = (sc ? ["Сколько стоит?", "Почему мне?", "Что будет дальше?", "Не интересно"] : ["Что ты умеешь?", "Какие данные ты видишь?"])
+    .map(c => `<button type="button">${c}</button>`).join("");
+}
+function bot(t) { const d = document.createElement("div"); d.className = "msg bot"; d.textContent = t; $("#chatBody").append(d); $("#chatBody").scrollTop = 1e6; }
+function me(t) { const d = document.createElement("div"); d.className = "msg me"; d.textContent = t; $("#chatBody").append(d); }
+function answer(q) {
+  const s = q.toLowerCase(), sc = chatSc;
+  if (/данн|видишь|приват|безопас/.test(s)) return "Вижу только категории и суммы операций внутри банка. Во внешнюю модель не уходят имя, суммы и номер карты — только код сценария.";
+  if (/уме|кто ты|что ты/.test(s)) return "Замечаю события в операциях — покупку билета, ТО авто, кассовый разрыв — и предлагаю 1–3 действия в 1 клик. Нет события — молчу.";
+  if (!sc) return "Сейчас подсказок нет. Проведите платёж или выберите сценарий — и я подключусь.";
+  if (/сколько|цен|стои|тариф|дорог/.test(s)) return sc.ac.map(a => `${a[0]} — ${a[1] ? money(a[1]) : "бесплатно"}`).join("\n");
+  if (/почему|зачем|откуда/.test(s)) return "Сработали сигналы: " + sc.why.join("; ").toLowerCase() + ". Решение приняли правила банка.";
+  if (/дальше|как|оформ|подключ/.test(s)) return "Нажмите «Подключить выбранное» — создадим заявки. Ничего не спишем и не оформим без вашего подтверждения.";
+  if (/не\s|нет|отказ|не интерес|скрой/.test(s)) { $("#slot").innerHTML = `<div class="silent">Подсказка скрыта по вашей просьбе.</div>`; return "Понял, скрыл. По этому событию больше не напомню."; }
+  if (/срок|когда|дат/.test(s)) return "Оформление занимает 1–2 минуты в приложении. Детали по срокам — в карточке каждого действия.";
+  return "Я отвечаю только по текущей подсказке: цена, сроки, почему я её показал. Для остального — чат поддержки.";
+}
+function ask(q) { if (!q.trim()) return; me(q); setTimeout(() => bot(answer(q)), 350); }
+function openChat() { $("#chat").classList.add("open"); setTimeout(() => $("#chatInput").focus(), 300); }
+function closeChat() { $("#chat").classList.remove("open"); }
+
+/* ================= SIMULATOR ================= */
+const EXTRA = {b2c:[["5411","Супермаркеты","Magnum",12000],["4121","Такси","Yandex Go",2100]], b2b:[["4814","Связь","Kcell Business",25000]]};
+function openSim() {
+  const opts = [...new Map(modeScenarios().map(s => [s.mcc + "|" + s.mn, [s.mcc, s.mn, s.mer, s.a, s.cur]])).values()]
+    .concat(EXTRA[st.mode].map(x => [...x, "KZT"]));
+  $("#fMcc").innerHTML = opts.map((o, i) => `<option value="${i}">${esc(o[0])} · ${esc(o[1])}</option>`).join("");
+  const fill = () => { const o = opts[$("#fMcc").value]; $("#fMerchant").value = o[2]; $("#fAmount").value = o[3]; $("#fCur").value = o[4]; };
+  $("#fMcc").onchange = fill; fill();
+  $("#simDlg")._opts = opts;
+  $("#simDlg").showModal();
+}
+$("#simDlg").addEventListener("close", () => {
+  if ($("#simDlg").returnValue !== "ok") return;
+  const o = $("#simDlg")._opts[$("#fMcc").value];
+  const a = Math.abs(parseFloat($("#fAmount").value)) || 0, cur = $("#fCur").value, mer = $("#fMerchant").value.trim().slice(0, 40) || o[2];
+  if (!a) return;
+  // правило: тот же MCC и сумма не ниже порога сценария
+  const sc = modeScenarios().find(s => s.mcc === o[0] && s.mn === o[1] && inKzt(a, cur) >= inKzt(s.min, s.cur)) || null;
+  trigger({mcc: o[0], mn: o[1], mer, a, cur, geo: sc ? sc.geo : "Алматы", rc: sc ? sc.rc : "—"}, sc);
+});
+
+/* ================= EVENTS ================= */
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$("#personas").onclick = e => { const b = e.target.closest("[data-p]"); if (b) setPersona(PERSONAS.find(p => p.id === b.dataset.p)); };
+$("#filters").onclick = e => { const b = e.target.closest("[data-c]"); if (b) { st.cat = b.dataset.c; renderFilters(); renderList(); } };
+$("#list").onclick = e => { const b = e.target.closest("[data-s]"); if (b) runScenario(S.find(s => s.id === b.dataset.s)); };
+$("#q").oninput = e => { st.q = e.target.value; renderList(); };
+$("#simBtn").onclick = openSim; $("#qPay").onclick = openSim;
+$("#qChat").onclick = openChat; $("#chatClose").onclick = closeChat;
+$("#chatChips").onclick = e => { if (e.target.tagName === "BUTTON") ask(e.target.textContent); };
+$("#chatForm").onsubmit = e => { e.preventDefault(); ask($("#chatInput").value); $("#chatInput").value = ""; };
+$("#resetBtn").onclick = () => { st.shown = {}; st.sess = {trig: 0, acc: 0, rev: 0}; renderSess(); setPersona(st.persona); };
+$("#themeBtn").onclick = () => {
+  const r = document.documentElement; r.dataset.theme = r.dataset.theme === "dark" ? "light" : "dark";
+  renderMetrics();
+};
+const tip = $("#tip");
+document.addEventListener("mousemove", e => {
+  const t = e.target.closest && e.target.closest("[data-tip]");
+  if (!t) { tip.style.opacity = 0; return; }
+  tip.textContent = t.dataset.tip; tip.style.opacity = 1;
+  tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = (e.clientY - 34) + "px";
+});
+
+/* ================= SELF-CHECK ================= */
+(function selfCheck() {
+  const ids = new Set();
+  S.forEach(s => { console.assert(!ids.has(s.id), "dup id " + s.id); ids.add(s.id); console.assert(s.ac.length && s.ag.length && s.why.length, "empty " + s.id); });
+  console.assert(S.filter(s => s.m === "b2c").length >= 15 && S.filter(s => s.m === "b2b").length >= 15, "need 15+ per mode");
+  const t = score(S[0], PERSONAS[0], S[0].a, S[0].cur);
+  console.assert(t.p === 58 + 14 + 4 + 6, "score rule broken: " + t.p);
+})();
+
+renderSess(); setMode("b2c");
+</script>
+</body>
+</html>
